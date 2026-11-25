@@ -14,7 +14,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="es" suppressHydrationWarning>
       <head>
         <Script id="theme-init" strategy="beforeInteractive">
-          {`try { if (localStorage.getItem("crm-theme") === "dark") document.documentElement.classList.add("dark"); } catch {}`}
+          {`document.documentElement.classList.add("dark"); try { if (localStorage.getItem("crm-theme") === "light") document.documentElement.classList.remove("dark"); } catch {}`}
         </Script>
       </head>
       <body className="antialiased">
