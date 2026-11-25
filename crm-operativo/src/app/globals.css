@@ -2505,6 +2505,137 @@ html.dark .crm-main h3 {
   letter-spacing: 0.06em;
 }
 
+.crm-main[data-dashboard-view="gerente"],
+.crm-main[data-dashboard-view="asesor"] {
+  --background: #f6f2ea;
+  --surface: #ffffff;
+  --surface-muted: #fbf8f1;
+  --border: rgb(168 129 47 / 30%);
+  --text-primary: #14213a;
+  --text-body: #14213a;
+  --text-secondary: #526179;
+  --text-muted: #647087;
+  --accent: #a8812f;
+  --accent-soft: rgb(168 129 47 / 12%);
+  --accent-foreground: #14213a;
+  --champagne: #c9a45c;
+  --metric-track: #e9e2d5;
+  --metric-fill: #a8812f;
+  --sidebar-background: #fbf8f1;
+  --sidebar-border: rgb(168 129 47 / 30%);
+  --sidebar-text-primary: #14213a;
+  --sidebar-text-secondary: #526179;
+  --sidebar-text-muted: #647087;
+  --sidebar-active-background: rgb(168 129 47 / 12%);
+  --sidebar-active-text: #806020;
+  --sidebar-hover-background: rgb(168 129 47 / 8%);
+  --sidebar-context-background: rgb(168 129 47 / 9%);
+  --sidebar-avatar-background: rgb(168 129 47 / 12%);
+  --sidebar-avatar-text: #806020;
+  --dashboard-view-accent-text: #806020;
+  --dashboard-view-action-background: #14213a;
+  --dashboard-view-action-foreground: #f4f6fb;
+  --dashboard-view-warm-glow: rgb(201 164 92 / 16%);
+  --dashboard-view-cool-glow: rgb(98 123 161 / 7%);
+  --dashboard-view-grid-line: rgb(168 129 47 / 4%);
+  --dashboard-view-panel-shadow:
+    0 16px 38px -28px rgb(20 33 58 / 24%),
+    0 1px 3px rgb(20 33 58 / 5%);
+  --dashboard-view-panel-shadow-hover:
+    0 20px 42px -26px rgb(20 33 58 / 30%),
+    0 2px 6px rgb(20 33 58 / 7%);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse at 86% 0%, var(--dashboard-view-warm-glow), transparent 35%),
+    radial-gradient(ellipse at 8% 35%, var(--dashboard-view-cool-glow), transparent 40%),
+    linear-gradient(var(--dashboard-view-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dashboard-view-grid-line) 1px, transparent 1px);
+  background-size: auto, auto, 64px 64px, 64px 64px;
+  background-repeat: no-repeat, no-repeat, repeat, repeat;
+  color: var(--text-body);
+}
+
+html.dark .crm-main[data-dashboard-view="gerente"],
+html.dark .crm-main[data-dashboard-view="asesor"] {
+  --background: #0b1322;
+  --surface: #15233d;
+  --surface-muted: #1b2d4d;
+  --border: rgb(201 164 92 / 30%);
+  --text-primary: #f4f6fb;
+  --text-body: #f4f6fb;
+  --text-secondary: #a9b4c8;
+  --text-muted: #a9b4c8;
+  --accent: #c9a45c;
+  --accent-soft: rgb(201 164 92 / 14%);
+  --accent-foreground: #101827;
+  --champagne: #c9a45c;
+  --metric-track: rgb(232 205 146 / 15%);
+  --metric-fill: #c9a45c;
+  --sidebar-background: #15233d;
+  --sidebar-border: rgb(201 164 92 / 30%);
+  --sidebar-text-primary: #f4f6fb;
+  --sidebar-text-secondary: #a9b4c8;
+  --sidebar-text-muted: #a9b4c8;
+  --sidebar-active-background: rgb(201 164 92 / 14%);
+  --sidebar-active-text: #e8cd92;
+  --sidebar-hover-background: #1b2d4d;
+  --sidebar-context-background: #1b2d4d;
+  --sidebar-avatar-background: rgb(201 164 92 / 14%);
+  --sidebar-avatar-text: #e8cd92;
+  --dashboard-view-accent-text: #e8cd92;
+  --dashboard-view-action-background: #c9a45c;
+  --dashboard-view-action-foreground: #101827;
+  --dashboard-view-warm-glow: rgb(201 164 92 / 14%);
+  --dashboard-view-cool-glow: rgb(52 89 143 / 12%);
+  --dashboard-view-grid-line: rgb(201 164 92 / 5%);
+  --dashboard-view-panel-shadow:
+    0 20px 46px -28px rgb(0 0 0 / 58%),
+    0 1px 0 rgb(232 205 146 / 5%);
+  --dashboard-view-panel-shadow-hover:
+    0 24px 48px -24px rgb(0 0 0 / 66%),
+    0 1px 0 rgb(232 205 146 / 8%);
+}
+
+.crm-main[data-dashboard-view="gerente"] .panel,
+.crm-main[data-dashboard-view="gerente"] .metric-card,
+.crm-main[data-dashboard-view="asesor"] .panel,
+.crm-main[data-dashboard-view="asesor"] .metric-card {
+  box-shadow: var(--dashboard-view-panel-shadow);
+}
+
+.crm-main[data-dashboard-view="gerente"] .panel:hover,
+.crm-main[data-dashboard-view="gerente"] .metric-card:hover,
+.crm-main[data-dashboard-view="asesor"] .panel:hover,
+.crm-main[data-dashboard-view="asesor"] .metric-card:hover {
+  box-shadow: var(--dashboard-view-panel-shadow-hover);
+}
+
+.crm-main[data-dashboard-view="gerente"] .bg-slate-900,
+.crm-main[data-dashboard-view="asesor"] .bg-slate-900 {
+  background-color: var(--dashboard-view-action-background);
+  color: var(--dashboard-view-action-foreground);
+}
+
+.crm-main[data-dashboard-view="gerente"] .text-brand-600,
+.crm-main[data-dashboard-view="gerente"] .text-brand-700,
+.crm-main[data-dashboard-view="gerente"] .text-blue-700,
+.crm-main[data-dashboard-view="gerente"] .text-amber-700,
+.crm-main[data-dashboard-view="gerente"] .text-orange-700,
+.crm-main[data-dashboard-view="asesor"] .text-brand-600,
+.crm-main[data-dashboard-view="asesor"] .text-brand-700,
+.crm-main[data-dashboard-view="asesor"] .text-blue-700,
+.crm-main[data-dashboard-view="asesor"] .text-amber-700,
+.crm-main[data-dashboard-view="asesor"] .text-orange-700 {
+  color: var(--dashboard-view-accent-text);
+}
+
+.crm-main[data-dashboard-view="gerente"] .bg-amber-100,
+.crm-main[data-dashboard-view="gerente"] .bg-orange-100,
+.crm-main[data-dashboard-view="asesor"] .bg-amber-100,
+.crm-main[data-dashboard-view="asesor"] .bg-orange-100 {
+  background-color: var(--accent-soft);
+}
+
 :where(a, button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], input[type="button"], input[type="submit"], input[type="reset"], select):not(:disabled):not([aria-disabled="true"]):not(.crm-sidebar-backdrop):hover {
   filter: brightness(0.88);
 }
