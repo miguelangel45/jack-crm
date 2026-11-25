@@ -98,7 +98,15 @@ export function WelcomePage() {
       { threshold: 0.12, rootMargin: "0px 0px -24px 0px" },
     );
 
-    revealElements.forEach((element) => observer.observe(element));
+    const viewportHeight = window.innerHeight;
+    revealElements.forEach((element) => {
+      observer.observe(element);
+      const bounds = element.getBoundingClientRect();
+      if (bounds.top < viewportHeight && bounds.bottom > 0) {
+        element.classList.add("is-visible");
+        observer.unobserve(element);
+      }
+    });
     return () => observer.disconnect();
   }, []);
 

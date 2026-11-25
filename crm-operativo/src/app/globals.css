@@ -324,15 +324,36 @@ body {
   --welcome-card: #ffffff;
   --welcome-card-raised: #f9f7f2;
   --welcome-text: #14213a;
-  --welcome-secondary: #5e6b80;
+  --welcome-secondary: #526179;
   --welcome-accent: #a8812f;
   --welcome-accent-light: #c9a45c;
   --welcome-accent-soft: #e8cd92;
-  --welcome-success: #218c54;
+  --welcome-accent-text: #8b6825;
+  --welcome-success: #1d7547;
   --welcome-accent-foreground: #fffdf8;
   --welcome-muted: #f0ece3;
   --welcome-border: rgb(168 129 47 / 30%);
   --welcome-shadow: 0 22px 70px -36px rgb(27 37 56 / 24%);
+  --welcome-warm-glow: rgb(201 164 92 / 18%);
+  --welcome-cool-glow: rgb(79 112 168 / 8%);
+  --welcome-grid-line: rgb(168 129 47 / 4%);
+  --welcome-heading-gradient: linear-gradient(110deg, #82601f, #a8812f 55%, #bd8737);
+  --welcome-hero-surface:
+    radial-gradient(ellipse at 95% 0%, rgb(201 164 92 / 17%), transparent 42%),
+    radial-gradient(ellipse at 0% 100%, rgb(79 112 168 / 7%), transparent 42%),
+    linear-gradient(135deg, #ffffff 0%, #fbf8f1 54%, #f2ecdf 100%);
+  --welcome-panel-surface: linear-gradient(150deg, #ffffff, #faf6ed);
+  --welcome-channel-surface: linear-gradient(145deg, #ffffff 12%, #faf7f0 100%);
+  --welcome-step-surface: linear-gradient(145deg, #ffffff, #faf7f0);
+  --welcome-final-surface:
+    radial-gradient(ellipse at 88% 0%, rgb(201 164 92 / 17%), transparent 42%),
+    linear-gradient(110deg, #ffffff, #f8f3e8);
+  --welcome-shadow-hero: 0 30px 70px -38px rgb(20 33 58 / 26%), inset 0 1px 0 rgb(255 255 255 / 90%);
+  --welcome-shadow-panel: 0 24px 54px -30px rgb(20 33 58 / 28%), 0 2px 6px rgb(20 33 58 / 6%);
+  --welcome-shadow-card: 0 12px 30px -20px rgb(20 33 58 / 20%);
+  --welcome-shadow-card-hover: 0 24px 42px -18px rgb(20 33 58 / 20%);
+  --welcome-shadow-nav: 0 10px 24px rgb(20 33 58 / 5%);
+  --welcome-shadow-dropdown: 0 24px 60px rgb(20 33 58 / 16%);
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -352,11 +373,32 @@ body {
   --welcome-accent: #c9a45c;
   --welcome-accent-light: #e8cd92;
   --welcome-accent-soft: #e8cd92;
+  --welcome-accent-text: #e8cd92;
   --welcome-success: #2fbf71;
   --welcome-accent-foreground: #101827;
   --welcome-muted: #1b2d4d;
   --welcome-border: rgb(201 164 92 / 30%);
   --welcome-shadow: 0 28px 80px -40px rgb(0 0 0 / 65%);
+  --welcome-warm-glow: rgb(201 164 92 / 11%);
+  --welcome-cool-glow: rgb(79 112 168 / 8%);
+  --welcome-grid-line: rgb(201 164 92 / 3%);
+  --welcome-heading-gradient: linear-gradient(110deg, #e8cd92, #c9a45c 55%, #c28b40);
+  --welcome-hero-surface:
+    radial-gradient(ellipse at 90% 4%, rgb(201 164 92 / 12%), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, var(--welcome-card) 82%, #101a2d), var(--welcome-background));
+  --welcome-panel-surface: linear-gradient(150deg, var(--welcome-card-raised), var(--welcome-card));
+  --welcome-channel-surface:
+    linear-gradient(145deg, var(--welcome-card), color-mix(in srgb, var(--welcome-card-raised) 78%, var(--welcome-card)));
+  --welcome-step-surface: color-mix(in srgb, var(--welcome-card) 86%, transparent);
+  --welcome-final-surface:
+    radial-gradient(ellipse at 88% 0%, rgb(201 164 92 / 14%), transparent 38%),
+    linear-gradient(110deg, var(--welcome-card), var(--welcome-card-raised));
+  --welcome-shadow-hero: var(--welcome-shadow);
+  --welcome-shadow-panel: 0 24px 65px rgb(0 0 0 / 22%);
+  --welcome-shadow-card: 0 10px 30px rgb(0 0 0 / 6%);
+  --welcome-shadow-card-hover: 0 24px 42px rgb(0 0 0 / 17%);
+  --welcome-shadow-nav: none;
+  --welcome-shadow-dropdown: 0 24px 60px rgb(4 10 20 / 30%);
 }
 
 .welcome-page::before,
@@ -370,14 +412,14 @@ body {
 
 .welcome-page::before {
   background:
-    radial-gradient(ellipse at 82% 4%, rgb(201 164 92 / 11%), transparent 34%),
-    radial-gradient(ellipse at 8% 35%, rgb(79 112 168 / 8%), transparent 36%);
+    radial-gradient(ellipse at 82% 4%, var(--welcome-warm-glow), transparent 34%),
+    radial-gradient(ellipse at 8% 35%, var(--welcome-cool-glow), transparent 36%);
 }
 
 .welcome-page::after {
   background-image:
-    linear-gradient(rgb(201 164 92 / 3%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(201 164 92 / 3%) 1px, transparent 1px);
+    linear-gradient(var(--welcome-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--welcome-grid-line) 1px, transparent 1px);
   background-size: 64px 64px;
   filter: blur(.45px);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 76%);
@@ -395,6 +437,7 @@ body {
   inset: 0 0 auto;
   border-bottom: 1px solid var(--welcome-border);
   background: color-mix(in srgb, var(--welcome-background) 86%, transparent);
+  box-shadow: var(--welcome-shadow-nav);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }
@@ -518,7 +561,7 @@ body {
   border-radius: 19px;
   background: var(--welcome-card);
   padding: 9px;
-  box-shadow: 0 24px 60px rgb(4 10 20 / 30%);
+  box-shadow: var(--welcome-shadow-dropdown);
   animation: welcome-menu-in 160ms ease both;
 }
 
@@ -629,7 +672,7 @@ body {
 }
 
 .welcome-view-option.is-selected {
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
 }
 
 .welcome-option-check {
@@ -687,11 +730,9 @@ body {
   overflow: hidden;
   border: 1px solid var(--welcome-border);
   border-radius: 32px;
-  background:
-    radial-gradient(ellipse at 90% 4%, rgb(201 164 92 / 12%), transparent 38%),
-    linear-gradient(135deg, color-mix(in srgb, var(--welcome-card) 82%, #101a2d), var(--welcome-background));
+  background: var(--welcome-hero-surface);
   padding: clamp(30px, 5vw, 68px);
-  box-shadow: var(--welcome-shadow);
+  box-shadow: var(--welcome-shadow-hero);
 }
 
 .welcome-hero-copy,
@@ -702,7 +743,7 @@ body {
 
 .welcome-eyebrow,
 .welcome-section-kicker {
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .13em;
@@ -744,7 +785,7 @@ body {
 }
 
 .welcome-hero h1 em {
-  background: linear-gradient(110deg, var(--welcome-accent-light), var(--welcome-accent-soft) 55%, #c28b40);
+  background: var(--welcome-heading-gradient);
   background-clip: text;
   color: transparent;
   font-family: "Fraunces", Georgia, serif;
@@ -817,9 +858,9 @@ body {
   min-width: 0;
   border: 1px solid var(--welcome-border);
   border-radius: 24px;
-  background: linear-gradient(150deg, var(--welcome-card-raised), var(--welcome-card));
+  background: var(--welcome-panel-surface);
   padding: 20px;
-  box-shadow: 0 24px 65px rgb(0 0 0 / 22%);
+  box-shadow: var(--welcome-shadow-panel);
   scroll-margin-top: 110px;
 }
 
@@ -860,7 +901,7 @@ body {
   border-radius: 999px;
   background: color-mix(in srgb, var(--welcome-accent) 8%, var(--welcome-card));
   padding: 7px 10px;
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
   font-size: 9px;
   font-weight: 800;
   white-space: nowrap;
@@ -910,7 +951,7 @@ body {
 
 .welcome-panel-tab:hover,
 .welcome-panel-tab.is-active {
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
 }
 
 .welcome-panel-tab.is-active::after {
@@ -941,7 +982,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
   font-size: 9px;
 }
 
@@ -1113,14 +1154,14 @@ body {
   border-radius: 999px;
   background: color-mix(in srgb, var(--welcome-accent) 10%, var(--welcome-card));
   padding: 5px 8px;
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
   font-size: 8px;
   font-weight: 750;
   white-space: nowrap;
 }
 
 .welcome-ticket-status.is-media {
-  color: #d7b76b;
+  color: var(--welcome-accent-text);
 }
 
 .welcome-metric {
@@ -1242,9 +1283,9 @@ body {
   min-height: 218px;
   border: 1px solid var(--welcome-border);
   border-radius: 21px;
-  background: linear-gradient(145deg, var(--welcome-card), color-mix(in srgb, var(--welcome-card-raised) 78%, var(--welcome-card)));
+  background: var(--welcome-channel-surface);
   padding: 22px;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 6%);
+  box-shadow: var(--welcome-shadow-card);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
   scroll-margin-top: 104px;
 }
@@ -1252,7 +1293,7 @@ body {
 .welcome-channel-card:hover {
   transform: translateY(-6px);
   border-color: color-mix(in srgb, var(--welcome-accent) 72%, transparent);
-  box-shadow: 0 24px 42px rgb(0 0 0 / 17%);
+  box-shadow: var(--welcome-shadow-card-hover);
 }
 
 .welcome-channel-card .welcome-channel-mark {
@@ -1287,7 +1328,7 @@ body {
 
 .welcome-channel-card:hover .welcome-channel-card-arrow {
   transform: translate(2px, -2px);
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
 }
 
 .welcome-card-status {
@@ -1332,8 +1373,9 @@ body {
   min-height: 220px;
   border: 1px solid var(--welcome-border);
   border-radius: 22px;
-  background: color-mix(in srgb, var(--welcome-card) 86%, transparent);
+  background: var(--welcome-step-surface);
   padding: 26px;
+  box-shadow: var(--welcome-shadow-card);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
@@ -1382,9 +1424,7 @@ body {
   margin-top: 110px;
   border: 1px solid var(--welcome-border);
   border-radius: 27px;
-  background:
-    radial-gradient(ellipse at 88% 0%, rgb(201 164 92 / 14%), transparent 38%),
-    linear-gradient(110deg, var(--welcome-card), var(--welcome-card-raised));
+  background: var(--welcome-final-surface);
   padding: clamp(27px, 5vw, 48px);
 }
 
@@ -1414,7 +1454,7 @@ body {
 }
 
 .welcome-final-login:hover {
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
 }
 
 .welcome-footer {
@@ -1454,7 +1494,7 @@ body {
 }
 
 .welcome-footer-link {
-  color: var(--welcome-accent-light);
+  color: var(--welcome-accent-text);
 }
 
 .welcome-footer-link:hover {
@@ -1473,9 +1513,65 @@ body {
   transform: translateY(0);
 }
 
+.welcome-hero.welcome-reveal {
+  opacity: 1;
+  transform: none;
+}
+
 .welcome-page :is(a, button):focus-visible {
-  outline: 2px solid var(--welcome-accent-light);
+  outline: 2px solid var(--welcome-accent-text);
   outline-offset: 3px;
+}
+
+html:not(.dark) .welcome-page {
+  --welcome-shadow: 0 22px 56px -32px rgb(20 33 58 / 25%);
+}
+
+html:not(.dark) .welcome-hero-description {
+  font-size: 15px;
+}
+
+html:not(.dark) .welcome-proof,
+html:not(.dark) .welcome-section-heading > p:last-child,
+html:not(.dark) .welcome-channel-card p,
+html:not(.dark) .welcome-step p,
+html:not(.dark) .welcome-final-cta p:last-child {
+  font-size: 12px;
+}
+
+html:not(.dark) .welcome-overline,
+html:not(.dark) .welcome-demo-badge,
+html:not(.dark) .welcome-list-heading,
+html:not(.dark) .welcome-list-heading > span:last-child,
+html:not(.dark) .welcome-card-status,
+html:not(.dark) .welcome-footer-copy {
+  font-size: 10px;
+}
+
+html:not(.dark) .welcome-panel-tab {
+  font-size: 11px;
+}
+
+html:not(.dark) .welcome-conversation-meta strong,
+html:not(.dark) .welcome-ticket-copy strong {
+  font-size: 11px;
+}
+
+html:not(.dark) .welcome-conversation-meta time,
+html:not(.dark) .welcome-conversation-copy p,
+html:not(.dark) .welcome-channel-label,
+html:not(.dark) .welcome-unread,
+html:not(.dark) .welcome-panel-foot,
+html:not(.dark) .welcome-ticket-copy span,
+html:not(.dark) .welcome-ticket-status,
+html:not(.dark) .welcome-metric-copy span,
+html:not(.dark) .welcome-metric-change {
+  font-size: 9px;
+}
+
+html:not(.dark) .welcome-brand-note,
+html:not(.dark) .welcome-footer-brand small {
+  font-size: 11px;
 }
 
 @keyframes welcome-menu-in {
@@ -1502,7 +1598,7 @@ body {
 
 @keyframes welcome-panel-pulse {
   0%, 100% {
-    box-shadow: 0 24px 65px rgb(0 0 0 / 22%);
+    box-shadow: var(--welcome-shadow-panel);
   }
   35%, 70% {
     box-shadow: 0 0 0 5px rgb(201 164 92 / 22%), 0 0 52px rgb(201 164 92 / 30%);
