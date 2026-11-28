@@ -16,13 +16,13 @@ import {
   salesSellers,
   type CreatedSalesQuote,
   type SalesQuoteStatusUpdate,
-  type SalesQuote,
 } from "@/domain/sales";
 import { getRoleAccessFor, type AppRole } from "@/lib/auth";
 import { DASHBOARD_VIEW_STORAGE_KEY, dashboardViewOptions, type DashboardView } from "@/lib/dashboard-view";
 import { getSessionFromStorage } from "@/lib/permissions";
 import { claims as fallbackClaims, integrations as fallbackIntegrations, metrics, serviceMetrics } from "@/lib/data";
 import { isPagesDemo } from "@/lib/pages-demo";
+import { WorkspaceCalendar } from "@/components/workspace-calendar";
 
 type ApiIntegration = {
   name: string;
@@ -85,80 +85,6 @@ function getGreeting(date: Date) {
   if (date.getHours() < 12) return "Buenos días";
   if (date.getHours() < 19) return "Buenas tardes";
   return "Buenas noches";
-}
-
-function WorkspaceCalendar({ quotes, today }: { quotes: SalesQuote[]; today: string }) {
-  const [year, month] = today.slice(0, 7).split("-").map(Number);
-  const firstDayOffset = (new Date(year, month - 1, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const monthLabel = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" })
-    .format(new Date(year, month - 1, 1));
-  const monthQuotes = quotes.filter((quote) => quote.date.startsWith(today.slice(0, 7)));
-  const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-
-  return (
-    <section className="mt-8 panel" aria-labelledby="workspace-calendar-title">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="workspace-calendar-title" className="text-xl font-semibold text-slate-900">Calendario comercial</h2>
-          <p className="mt-1 text-sm capitalize text-slate-600">{monthLabel}</p>
-        </div>
-        <p className="text-xs text-slate-500">Tus cotizaciones del mes</p>
-      </header>
-      <div className="overflow-x-auto">
-        <div className="grid min-w-[560px] grid-cols-7 gap-2">
-          {weekdays.map((weekday) => (
-            <div key={weekday} className="px-2 py-1 text-center text-xs font-semibold text-slate-500">{weekday}</div>
-          ))}
-          {Array.from({ length: firstDayOffset }, (_, index) => (
-            <div key={`empty-${index}`} aria-hidden="true" />
-          ))}
-          {Array.from({ length: daysInMonth }, (_, index) => {
-            const day = index + 1;
-            const date = `${today.slice(0, 7)}-${String(day).padStart(2, "0")}`;
-            const dayQuotes = monthQuotes.filter((quote) => quote.date === date);
-
-            return (
-              <div
-                key={date}
-                aria-label={`${day} de ${monthLabel}${dayQuotes.length ? `, ${dayQuotes.length} cotizaciones` : ""}`}
-                className={`min-h-20 rounded-xl border p-2 ${
-                  date === today ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-slate-200 bg-slate-50"
-                }`}
-              >
-                <span className={`text-xs font-semibold ${date === today ? "text-brand-700" : "text-slate-700"}`}>
-                  {day}{date === today ? " · Hoy" : ""}
-                </span>
-                <div className="mt-1 space-y-1">
-                  {dayQuotes.slice(0, 2).map((quote) => (
-                    <span
-                      key={quote.id}
-                      title={`${quote.id} · ${quote.customer}`}
-                      className={`block truncate rounded px-1 py-0.5 text-[10px] font-medium ${
-                        quote.status === "Venta realizada"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : quote.status === "Venta rechazada"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {quote.id}
-                    </span>
-                  ))}
-                  {dayQuotes.length > 2 && <span className="text-[10px] text-slate-500">+{dayQuotes.length - 2} más</span>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-600" aria-label="Estados de cotización">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" />En seguimiento</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />Venta realizada</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" />Venta rechazada</span>
-      </div>
-    </section>
-  );
 }
 
 function DashboardMetricCards() {
@@ -388,8 +314,21 @@ export function Dashboard() {
   };
 
   return (
-    <main className="crm-main mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" data-dashboard-view={viewMode}>
+    <main
+      className={`crm-main mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 ${
+        viewMode === "gerente" || viewMode === "asesor" ? "xl:pr-[21rem]" : ""
+      }`}
+      data-dashboard-view={viewMode}
+    >
       <SiteNav />
+      {(viewMode === "gerente" || viewMode === "asesor") && today && (
+        <aside
+          aria-label="Calendario comercial flotante"
+          className="fixed right-3 top-16 z-40 max-h-[calc(100dvh-5rem)] w-[19rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto md:right-4 md:top-4 md:max-h-[calc(100dvh-2rem)]"
+        >
+          <WorkspaceCalendar quotes={workspaceSalesQuotes} today={today} />
+        </aside>
+      )}
       <header className="mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm font-medium uppercase tracking-[0.08em] text-brand-600">CRM operativo</p>
@@ -598,7 +537,6 @@ export function Dashboard() {
               </div>
             )}
           </section>
-          {today && <WorkspaceCalendar quotes={workspaceSalesQuotes} today={today} />}
           <p className="mt-4 text-xs text-slate-500">Las cotizaciones son datos de demostración.</p>
         </>
       )}
