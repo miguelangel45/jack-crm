@@ -15,6 +15,8 @@ export type SupervisorTransferRequest = {
 export type SupervisorSalesState = {
   assignments: Partial<Record<SalesSeller, string>>;
   transferRequests: SupervisorTransferRequest[];
+  monthlySupervisorBudgets: Record<string, Partial<Record<string, number>>>;
+  monthlySellerBudgets: Record<string, Partial<Record<SalesSeller, number>>>;
 };
 
 function isSalesSeller(value: unknown): value is SalesSeller {
@@ -26,7 +28,48 @@ function isTransferStatus(value: unknown): value is SupervisorTransferRequest["s
 }
 
 export function createEmptySupervisorSalesState(): SupervisorSalesState {
-  return { assignments: {}, transferRequests: [] };
+  return {
+    assignments: {},
+    transferRequests: [],
+    monthlySupervisorBudgets: {},
+    monthlySellerBudgets: {},
+  };
+}
+
+function isSupervisorUsername(value: string): value is string {
+  return value.length > 0;
+}
+
+function parseMonthlyBudgets<Owner extends string>(
+  value: unknown,
+  isValidOwner: (owner: string) => owner is Owner,
+): Record<string, Partial<Record<Owner, number>>> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("El formato de presupuestos mensuales no es válido.");
+  }
+
+  const parsedBudgets: Record<string, Partial<Record<Owner, number>>> = {};
+  for (const [month, rawBudgets] of Object.entries(value)) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !rawBudgets || typeof rawBudgets !== "object" || Array.isArray(rawBudgets)) {
+      throw new Error("El formato de presupuestos mensuales no es válido.");
+    }
+
+    const budgets: Partial<Record<Owner, number>> = {};
+    for (const [owner, amount] of Object.entries(rawBudgets)) {
+      if (
+        !isValidOwner(owner)
+        || typeof amount !== "number"
+        || !Number.isSafeInteger(amount)
+        || amount < 0
+      ) {
+        throw new Error("Un presupuesto mensual guardado no es válido.");
+      }
+      budgets[owner] = amount;
+    }
+    parsedBudgets[month] = budgets;
+  }
+
+  return parsedBudgets;
 }
 
 export function parseSupervisorSalesState(value: unknown): SupervisorSalesState {
@@ -37,6 +80,8 @@ export function parseSupervisorSalesState(value: unknown): SupervisorSalesState 
   const parsed = value as Record<string, unknown>;
   const rawAssignments = parsed.assignments;
   const rawRequests = parsed.transferRequests;
+  const rawMonthlySupervisorBudgets = parsed.monthlySupervisorBudgets ?? {};
+  const rawMonthlySellerBudgets = parsed.monthlySellerBudgets ?? {};
   if (!rawAssignments || typeof rawAssignments !== "object" || Array.isArray(rawAssignments) || !Array.isArray(rawRequests)) {
     throw new Error("El formato de equipos de supervisión no es válido.");
   }
@@ -93,5 +138,12 @@ export function parseSupervisorSalesState(value: unknown): SupervisorSalesState 
     };
   });
 
-  return { assignments, transferRequests };
+  const monthlySupervisorBudgets = parseMonthlyBudgets(rawMonthlySupervisorBudgets, isSupervisorUsername);
+  const monthlySellerBudgets = parseMonthlyBudgets(rawMonthlySellerBudgets, isSalesSeller);
+  return {
+    assignments,
+    transferRequests,
+    monthlySupervisorBudgets,
+    monthlySellerBudgets,
+  };
 }

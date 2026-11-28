@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CrmIcon } from "@/components/crm-icons";
 import { CreateQuoteDialog } from "@/components/create-quote-dialog";
+import { ManagerBudgetDashboard } from "@/components/manager-budget-dashboard";
 import { SiteNav } from "@/components/site-nav";
 import { SupervisorDashboard } from "@/components/supervisor-dashboard";
 import { formatChannelLabel, type Claim } from "@/domain/crm";
@@ -393,6 +394,7 @@ export function Dashboard() {
       {viewMode === "gerente" && (
         <>
           <DashboardMetricCards />
+          {today && <ManagerBudgetDashboard monthKey={today.slice(0, 7)} />}
           <section className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
             <div className="panel">
               <div className="mb-5 flex items-center justify-between">

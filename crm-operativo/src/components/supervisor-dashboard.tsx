@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  MONTHLY_SALES_BUDGET_PER_SELLER,
   salesSellers,
   type SalesQuote,
 } from "@/domain/sales";
@@ -85,12 +84,15 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
   const [message, setMessage] = useState<string | null>(null);
   const [sellerToAdd, setSellerToAdd] = useState<(typeof salesSellers)[number] | "">("");
   const [targetBySeller, setTargetBySeller] = useState<Record<string, string>>({});
+  const [budgetDrafts, setBudgetDrafts] = useState<Record<string, string>>({});
   const [demoSupervisorUsername, setDemoSupervisorUsername] = useState(supervisorUsername);
 
   const activeSupervisorUsername = isDemo ? demoSupervisorUsername : supervisorUsername;
   const activeSupervisorName = getSupervisorName(activeSupervisorUsername, supervisorName);
   const availableTargets = demoSupervisors.filter((supervisor) => supervisor.username !== activeSupervisorUsername);
   const monthKey = today.slice(0, 7);
+  const managerBudget = state.monthlySupervisorBudgets[monthKey]?.[activeSupervisorUsername] ?? 0;
+  const monthSellerBudgets = state.monthlySellerBudgets[monthKey] ?? {};
   const teamSellers = salesSellers.filter((seller) => state.assignments[seller] === activeSupervisorUsername);
   const unassignedSellers = salesSellers.filter((seller) => !state.assignments[seller]);
   const incomingRequests = state.transferRequests.filter(
@@ -113,6 +115,7 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
       seller,
       monthQuotes,
       salesThisMonth,
+      budget: monthSellerBudgets[seller] ?? 0,
       acceptedCount: monthQuotes.filter((quote) => quote.status === "Venta realizada").length,
       rejectedCount: monthQuotes.filter((quote) => quote.status === "Venta rechazada").length,
       timing: getSellerTiming(monthQuotes, today),
@@ -122,7 +125,8 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
   const acceptedCount = sellerStats.reduce((total, stats) => total + stats.acceptedCount, 0);
   const rejectedCount = sellerStats.reduce((total, stats) => total + stats.rejectedCount, 0);
   const teamSales = sellerStats.reduce((total, stats) => total + stats.salesThisMonth, 0);
-  const teamBudget = teamSellers.length * MONTHLY_SALES_BUDGET_PER_SELLER;
+  const distributedBudget = sellerStats.reduce((total, stats) => total + stats.budget, 0);
+  const availableBudget = managerBudget - distributedBudget;
   const averageQuotesPerSeller = teamSellers.length ? monthlyQuoteCount / teamSellers.length : 0;
   const sellerAverages = sellerStats
     .map((stats) => stats.timing.averageGapDays)
@@ -138,7 +142,14 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
   useEffect(() => {
     function syncState() {
       try {
-        setState(readSupervisorSalesState());
+        const nextState = readSupervisorSalesState();
+        setState(nextState);
+        setBudgetDrafts(Object.fromEntries(
+          salesSellers.map((seller) => [
+            seller,
+            String(nextState.monthlySellerBudgets[monthKey]?.[seller] ?? ""),
+          ]),
+        ));
         setError(null);
         setIsLoaded(true);
       } catch (loadError) {
@@ -155,7 +166,7 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
     syncState();
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+  }, [monthKey]);
 
   function readLatestState() {
     try {
@@ -200,12 +211,52 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
       return;
     }
 
+    const monthSellerBudgets = { ...latestState.monthlySellerBudgets[monthKey] };
+    delete monthSellerBudgets[seller];
     if (saveState({
       ...latestState,
       assignments: { ...latestState.assignments, [seller]: activeSupervisorUsername },
+      monthlySellerBudgets: { ...latestState.monthlySellerBudgets, [monthKey]: monthSellerBudgets },
     }, `${seller} fue agregado a tu equipo.`)) {
       setSellerToAdd("");
+      setBudgetDrafts((current) => ({ ...current, [seller]: "" }));
     }
+  }
+
+  function saveSellerBudget(seller: (typeof salesSellers)[number]) {
+    const latestState = readLatestState();
+    if (!latestState) return;
+    if (latestState.assignments[seller] !== activeSupervisorUsername) {
+      setError(`${seller} ya no pertenece a tu equipo. Actualiza la vista e inténtalo de nuevo.`);
+      return;
+    }
+
+    const rawAmount = budgetDrafts[seller] ?? "";
+    const amount = Number(rawAmount);
+    if (!rawAmount || !Number.isSafeInteger(amount) || amount < 0) {
+      setError("Ingresa un presupuesto individual entero y mayor o igual a cero.");
+      return;
+    }
+
+    const supervisorBudget = latestState.monthlySupervisorBudgets[monthKey]?.[activeSupervisorUsername] ?? 0;
+    const sellerBudgets = latestState.monthlySellerBudgets[monthKey] ?? {};
+    const assignedToOtherSellers = salesSellers
+      .filter((otherSeller) => (
+        otherSeller !== seller && latestState.assignments[otherSeller] === activeSupervisorUsername
+      ))
+      .reduce((total, otherSeller) => total + (sellerBudgets[otherSeller] ?? 0), 0);
+    if (assignedToOtherSellers + amount > supervisorBudget) {
+      setError(`El monto supera el saldo disponible de ${Math.max(supervisorBudget - assignedToOtherSellers, 0).toLocaleString("es-CO")}.`);
+      return;
+    }
+
+    saveState({
+      ...latestState,
+      monthlySellerBudgets: {
+        ...latestState.monthlySellerBudgets,
+        [monthKey]: { ...sellerBudgets, [seller]: amount },
+      },
+    }, `Presupuesto de ${seller} actualizado.`);
   }
 
   function removeSeller(seller: (typeof salesSellers)[number]) {
@@ -222,7 +273,15 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
 
     const assignments = { ...latestState.assignments };
     delete assignments[seller];
-    saveState({ ...latestState, assignments }, `${seller} fue quitado de tu equipo.`);
+    const monthSellerBudgets = { ...latestState.monthlySellerBudgets[monthKey] };
+    delete monthSellerBudgets[seller];
+    if (saveState({
+      ...latestState,
+      assignments,
+      monthlySellerBudgets: { ...latestState.monthlySellerBudgets, [monthKey]: monthSellerBudgets },
+    }, `${seller} fue quitado de tu equipo.`)) {
+      setBudgetDrafts((current) => ({ ...current, [seller]: "" }));
+    }
   }
 
   function requestTransfer(seller: (typeof salesSellers)[number]) {
@@ -283,8 +342,14 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
     const assignments = accept
       ? { ...latestState.assignments, [request.seller]: activeSupervisorUsername }
       : latestState.assignments;
+    const monthlySellerBudgets = { ...latestState.monthlySellerBudgets };
+    if (accept) {
+      const currentMonthBudgets = { ...monthlySellerBudgets[monthKey] };
+      delete currentMonthBudgets[request.seller];
+      monthlySellerBudgets[monthKey] = currentMonthBudgets;
+    }
     saveState(
-      { assignments, transferRequests },
+      { ...latestState, assignments, transferRequests, monthlySellerBudgets },
       accept
         ? `${request.seller} fue trasladado a tu equipo.`
         : `Se rechazó la solicitud de traslado de ${request.seller}.`,
@@ -325,7 +390,9 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Presupuesto del equipo", value: formatCurrency(teamBudget) },
+            { label: "Total asignado por Gerencia", value: formatCurrency(managerBudget) },
+            { label: "Distribuido a vendedores", value: formatCurrency(distributedBudget) },
+            { label: "Saldo sin asignar", value: formatCurrency(availableBudget) },
             { label: "Ventas aceptadas", value: formatCurrency(teamSales) },
             { label: "Cotizaciones del mes", value: String(monthlyQuoteCount) },
             { label: "Promedio entre cotizaciones", value: teamAverageGap === null ? "Sin datos" : `${teamAverageGap.toFixed(1)} días` },
@@ -342,6 +409,9 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
           <span>Promedio mensual: {averageQuotesPerSeller.toFixed(1)} cotizaciones por vendedor</span>
           <span>Alerta de intervalo mayor a {QUOTE_DELAY_ALERT_DAYS} días</span>
         </div>
+        {managerBudget === 0 && (
+          <p className="mt-3 text-sm text-amber-800">Gerencia aún no asigna un presupuesto mensual para este equipo.</p>
+        )}
 
         {error && <p role="alert" className="mt-4 text-sm text-rose-700">{error}</p>}
         {message && <p role="status" className="mt-4 text-sm text-emerald-700">{message}</p>}
@@ -391,7 +461,7 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Vendedor</th>
-                <th scope="col" className="px-4 py-3 font-medium">Presupuesto</th>
+                <th scope="col" className="px-4 py-3 font-medium">Presupuesto asignado</th>
                 <th scope="col" className="px-4 py-3 font-medium">Cotizaciones</th>
                 <th scope="col" className="px-4 py-3 font-medium">Aceptadas</th>
                 <th scope="col" className="px-4 py-3 font-medium">Rechazadas</th>
@@ -406,15 +476,41 @@ export function SupervisorDashboard({ quotes, today, supervisorUsername, supervi
                 <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-500">Agrega vendedores disponibles para ver su rendimiento.</td></tr>
               ) : sellerStats.map((stats) => {
                 const pendingRequest = outgoingRequests.find((request) => request.seller === stats.seller);
-                const progress = MONTHLY_SALES_BUDGET_PER_SELLER
-                  ? Math.min(Math.round((stats.salesThisMonth / MONTHLY_SALES_BUDGET_PER_SELLER) * 100), 100)
+                const progress = stats.budget
+                  ? Math.min(Math.round((stats.salesThisMonth / stats.budget) * 100), 100)
                   : 0;
 
                 return (
                   <tr key={stats.seller}>
                     <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{stats.seller}</td>
-                    <td className="min-w-52 px-4 py-3">
-                      <p className="font-medium text-slate-800">{formatCurrency(MONTHLY_SALES_BUDGET_PER_SELLER)}</p>
+                    <td className="min-w-64 px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <label className="sr-only" htmlFor={`seller-budget-${stats.seller.replace(/ /g, "-")}`}>
+                          Presupuesto mensual de {stats.seller}
+                        </label>
+                        <input
+                          id={`seller-budget-${stats.seller.replace(/ /g, "-")}`}
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={budgetDrafts[stats.seller] ?? ""}
+                          onChange={(event) => {
+                            setBudgetDrafts((current) => ({ ...current, [stats.seller]: event.target.value }));
+                            setError(null);
+                          }}
+                          disabled={!isLoaded || managerBudget === 0}
+                          className="w-36 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-800 disabled:opacity-50"
+                        />
+                        <button
+                          type="button"
+                          disabled={!isLoaded || managerBudget === 0}
+                          onClick={() => saveSellerBudget(stats.seller)}
+                          className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Guardar
+                        </button>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">{formatCurrency(stats.budget)} asignados</p>
                       <p className="mt-1 text-xs text-slate-500">{formatCurrency(stats.salesThisMonth)} · {progress}% alcanzado</p>
                     </td>
                     <td className="px-4 py-3 text-slate-700">{stats.monthQuotes.length}</td>
