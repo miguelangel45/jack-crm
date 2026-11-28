@@ -15,13 +15,17 @@ import {
   getSalesSellerForUser,
   readCreatedSalesQuotes,
   readSalesQuoteStatusUpdates,
+  salesQuoteRejectionReasons,
   salesSellers,
   updateSalesQuoteStatus,
   type CreatedSalesQuote,
   type QuoteStatus,
   type SalesQuote,
+  type SalesQuotePaymentEvidence,
+  type SalesQuoteRejectionReason,
   type SalesQuoteStatusUpdate,
 } from "@/domain/sales";
+import { readSalesPaymentEvidence, saveSalesPaymentEvidence } from "@/lib/sales-payment-evidence";
 
 const allSellers = "Todos los vendedores";
 
@@ -33,6 +37,7 @@ const statusStyles: Record<QuoteStatus, string> = {
 
 type DateRange = { start: string; end: string };
 type DateShortcut = "Este mes" | "Mes pasado" | "Último trimestre";
+type QuoteOutcome = "Venta realizada" | "Venta rechazada";
 
 function formatDate(date: string) {
   const [year, month, day] = date.split("-");
@@ -44,6 +49,17 @@ function formatInputDate(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function getPaymentEvidenceMimeType(file: File): SalesQuotePaymentEvidence["mimeType"] | null {
+  const extension = file.name.toLowerCase().split(".").pop();
+  const mimeType = extension === "pdf"
+    ? "application/pdf"
+    : extension === "jpg" || extension === "jpeg"
+      ? "image/jpeg"
+      : null;
+
+  return mimeType && (!file.type || file.type === mimeType) ? mimeType : null;
 }
 
 function formatCurrency(value: number) {
@@ -167,6 +183,10 @@ export function SalesDashboard() {
   const [quoteStatusUpdates, setQuoteStatusUpdates] = useState<Record<string, SalesQuoteStatusUpdate>>({});
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(null);
   const [statusUpdateSuccess, setStatusUpdateSuccess] = useState<string | null>(null);
+  const [pendingOutcome, setPendingOutcome] = useState<QuoteOutcome | null>(null);
+  const [paymentEvidenceFile, setPaymentEvidenceFile] = useState<File | null>(null);
+  const [rejectionReason, setRejectionReason] = useState<SalesQuoteRejectionReason | null>(null);
+  const [isSavingOutcome, setIsSavingOutcome] = useState(false);
 
   useEffect(() => {
     setToday(formatInputDate(new Date()));
@@ -325,31 +345,117 @@ export function SalesDashboard() {
     setGeneratedDiscount(null);
     setStatusUpdateError(null);
     setStatusUpdateSuccess(null);
+    setPendingOutcome(null);
+    setPaymentEvidenceFile(null);
+    setRejectionReason(null);
     setSelectedQuote(quote);
   }
 
-  function updateSelectedQuoteStatus(status: QuoteStatus) {
-    if (!selectedQuote || selectedQuote.status === status) return;
-
+  function selectOutcome(status: QuoteOutcome) {
     setStatusUpdateError(null);
     setStatusUpdateSuccess(null);
+    setPaymentEvidenceFile(null);
+    setRejectionReason(null);
+    setPendingOutcome(status);
+  }
+
+  async function updateSelectedQuoteStatus(status: QuoteOutcome) {
+    if (!selectedQuote || selectedQuote.status === status || isSavingOutcome) return;
+    setStatusUpdateError(null);
     const changedAt = formatInputDate(new Date());
-    if (!updateSalesQuoteStatus(selectedQuote.id, status, changedAt)) {
-      setStatusUpdateError("No se pudo guardar el resultado. Revisa el almacenamiento del navegador e inténtalo de nuevo.");
+
+    if (status === "Venta realizada" && !paymentEvidenceFile) {
+      setStatusUpdateError("Adjunta el soporte de pago en PDF o JPEG para registrar la venta.");
       return;
     }
 
-    setQuoteStatusUpdates((current) => ({ ...current, [selectedQuote.id]: { status, changedAt } }));
-    setSelectedQuote((current) => (
-      current
-        ? { ...current, status, saleDate: status === "Venta realizada" ? changedAt : undefined }
-        : null
-    ));
-    setStatusUpdateSuccess(
-      status === "Venta realizada"
-        ? "Venta registrada. El valor se suma al presupuesto y a los KPI de ventas."
-        : "Venta rechazada. Se actualizan los KPI y no se suma al presupuesto de ventas.",
-    );
+    if (status === "Venta rechazada" && !rejectionReason) {
+      setStatusUpdateError("Selecciona el motivo del rechazo para continuar.");
+      return;
+    }
+
+    const paymentEvidenceMimeType = status === "Venta realizada" && paymentEvidenceFile
+      ? getPaymentEvidenceMimeType(paymentEvidenceFile)
+      : null;
+    if (status === "Venta realizada" && !paymentEvidenceMimeType) {
+      setStatusUpdateError("El archivo debe ser un PDF o una imagen JPEG válida.");
+      return;
+    }
+
+    setIsSavingOutcome(true);
+    try {
+      let paymentEvidence: SalesQuotePaymentEvidence | undefined;
+      if (status === "Venta realizada" && paymentEvidenceFile && paymentEvidenceMimeType) {
+        paymentEvidence = {
+          id: selectedQuote.id,
+          fileName: paymentEvidenceFile.name,
+          mimeType: paymentEvidenceMimeType,
+        };
+        await saveSalesPaymentEvidence(paymentEvidence.id, paymentEvidenceFile);
+      }
+
+      const update: SalesQuoteStatusUpdate = {
+        status,
+        changedAt,
+        ...(paymentEvidence ? { paymentEvidence } : {}),
+        ...(status === "Venta rechazada" && rejectionReason ? { rejectionReason } : {}),
+      };
+      if (!updateSalesQuoteStatus(selectedQuote.id, update)) {
+        setStatusUpdateError("No se pudo guardar el resultado. Revisa el almacenamiento del navegador e inténtalo de nuevo.");
+        return;
+      }
+
+      setQuoteStatusUpdates((current) => ({ ...current, [selectedQuote.id]: update }));
+      setSelectedQuote((current) => (
+        current
+          ? {
+            ...current,
+            status,
+            saleDate: status === "Venta realizada" ? changedAt : undefined,
+            paymentEvidence: update.paymentEvidence,
+            rejectionReason: update.rejectionReason,
+          }
+          : null
+      ));
+      setPendingOutcome(null);
+      setPaymentEvidenceFile(null);
+      setRejectionReason(null);
+      setStatusUpdateSuccess(
+        status === "Venta realizada"
+          ? "Venta registrada con su soporte de pago. El valor se suma al presupuesto y a los KPI de ventas."
+          : "Venta rechazada con su motivo. Se actualizan los KPI sin sumar ventas.",
+      );
+    } catch (error) {
+      console.error("No se pudo guardar el resultado de la cotización.", error);
+      setStatusUpdateError(
+        status === "Venta realizada"
+          ? "No se pudo guardar el soporte de pago. Revisa el espacio de almacenamiento e inténtalo de nuevo."
+          : "No se pudo guardar el resultado. Inténtalo de nuevo.",
+      );
+    } finally {
+      setIsSavingOutcome(false);
+    }
+  }
+
+  async function downloadPaymentEvidence(evidence: SalesQuotePaymentEvidence) {
+    setPdfError(null);
+    try {
+      const file = await readSalesPaymentEvidence(evidence.id);
+      if (!file) {
+        setPdfError("No se encontró el archivo de soporte de pago guardado.");
+        return;
+      }
+
+      const fileUrl = URL.createObjectURL(new Blob([file], { type: evidence.mimeType }));
+      const downloadLink = document.createElement("a");
+      downloadLink.href = fileUrl;
+      downloadLink.download = evidence.fileName;
+      downloadLink.click();
+      window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+    } catch (error) {
+      console.error("No se pudo recuperar el soporte de pago.", error);
+      setPdfError("No se pudo abrir el soporte de pago. Inténtalo de nuevo.");
+    }
   }
 
   function showQuotePdf(quote: SalesQuote, discount = 0) {
@@ -834,25 +940,155 @@ export function SalesDashboard() {
                 <p className="mt-1 text-xs text-slate-600">
                   Las ventas realizadas suman al presupuesto; las rechazadas actualizan los KPI sin sumar ventas.
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={selectedQuote.status === "Venta realizada"}
-                    onClick={() => updateSelectedQuoteStatus("Venta realizada")}
-                    className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Marcar venta realizada
-                  </button>
-                  <button
-                    type="button"
-                    disabled={selectedQuote.status === "Venta rechazada"}
-                    onClick={() => updateSelectedQuoteStatus("Venta rechazada")}
-                    className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Marcar venta rechazada
-                  </button>
-                </div>
-                {statusUpdateError && <p role="alert" className="mt-3 text-sm text-rose-700">{statusUpdateError}</p>}
+                {selectedQuote.status === "En seguimiento" ? (
+                  <>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => selectOutcome("Venta realizada")}
+                        className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
+                      >
+                        Marcar venta realizada
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectOutcome("Venta rechazada")}
+                        className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
+                      >
+                        Marcar venta rechazada
+                      </button>
+                    </div>
+                    {pendingOutcome === "Venta realizada" && (
+                      <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                        <label htmlFor="quote-payment-evidence" className="block text-sm font-semibold text-slate-900">
+                          Adjunta el soporte de pago
+                        </label>
+                        <p className="mt-1 text-xs text-slate-600">Formato requerido: PDF o JPEG.</p>
+                        <input
+                          id="quote-payment-evidence"
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg"
+                          aria-describedby={statusUpdateError ? "quote-outcome-error" : undefined}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0] ?? null;
+                            setPaymentEvidenceFile(null);
+                            setStatusUpdateError(null);
+                            if (!file) return;
+                            if (!getPaymentEvidenceMimeType(file)) {
+                              event.target.value = "";
+                              setStatusUpdateError("El archivo debe ser un PDF o una imagen JPEG válida.");
+                              return;
+                            }
+                            setPaymentEvidenceFile(file);
+                          }}
+                          className="mt-3 block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700"
+                        />
+                        {paymentEvidenceFile && (
+                          <p className="mt-2 truncate text-xs text-slate-600">Archivo seleccionado: {paymentEvidenceFile.name}</p>
+                        )}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={!paymentEvidenceFile || isSavingOutcome}
+                            onClick={() => void updateSelectedQuoteStatus("Venta realizada")}
+                            className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isSavingOutcome ? "Guardando..." : "Confirmar venta"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSavingOutcome}
+                            onClick={() => {
+                              setPendingOutcome(null);
+                              setPaymentEvidenceFile(null);
+                              setStatusUpdateError(null);
+                            }}
+                            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {pendingOutcome === "Venta rechazada" && (
+                      <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+                        <h4 className="text-sm font-semibold text-slate-900">Selecciona el motivo del rechazo</h4>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Motivo del rechazo">
+                          {salesQuoteRejectionReasons.map((reason) => (
+                            <label
+                              key={reason}
+                              className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-xs font-medium transition ${
+                                rejectionReason === reason
+                                  ? "border-rose-500 bg-rose-100 text-rose-950"
+                                  : "border-slate-200 bg-white text-slate-700 hover:border-rose-300"
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name={`quote-rejection-reason-${selectedQuote.id}`}
+                                value={reason}
+                                checked={rejectionReason === reason}
+                                onChange={() => {
+                                  setRejectionReason(reason);
+                                  setStatusUpdateError(null);
+                                }}
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-rose-700"
+                              />
+                              <span>{reason}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={!rejectionReason || isSavingOutcome}
+                            onClick={() => void updateSelectedQuoteStatus("Venta rechazada")}
+                            className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isSavingOutcome ? "Guardando..." : "Confirmar rechazo"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSavingOutcome}
+                            onClick={() => {
+                              setPendingOutcome(null);
+                              setRejectionReason(null);
+                              setStatusUpdateError(null);
+                            }}
+                            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3">
+                    <p className="text-sm font-medium text-slate-800">Resultado registrado: {selectedQuote.status}</p>
+                    {selectedQuote.rejectionReason && (
+                      <p className="text-sm text-slate-700">
+                        <span className="font-semibold">Motivo:</span> {selectedQuote.rejectionReason}
+                      </p>
+                    )}
+                    {selectedQuote.paymentEvidence && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="max-w-full truncate text-xs text-slate-600">{selectedQuote.paymentEvidence.fileName}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const evidence = selectedQuote.paymentEvidence;
+                            if (evidence) void downloadPaymentEvidence(evidence);
+                          }}
+                          className="sales-view-quote"
+                        >
+                          Descargar soporte de pago
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {statusUpdateError && <p id="quote-outcome-error" role="alert" className="mt-3 text-sm text-rose-700">{statusUpdateError}</p>}
                 {statusUpdateSuccess && <p role="status" className="mt-3 text-sm text-emerald-700">{statusUpdateSuccess}</p>}
               </section>
 

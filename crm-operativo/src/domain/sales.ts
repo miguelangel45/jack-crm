@@ -1,5 +1,31 @@
 export type QuoteStatus = "En seguimiento" | "Venta realizada" | "Venta rechazada";
 
+export const salesQuoteRejectionReasons = [
+  "Precio superior al presupuesto",
+  "Requiere tiempo para evaluar",
+  "Prefiere propuesta de la competencia",
+  "No identifica necesidad",
+  "Momento no oportuno",
+  "Desconfianza o falta de garantías",
+  "Información insuficiente",
+  "Experiencia previa negativa",
+  "Decisión sujeta a terceros",
+  "Plazos de entrega no compatibles",
+  "Método de pago no disponible",
+  "Producto sin disponibilidad",
+  "Condiciones comerciales no aceptadas",
+  "Cliente inconforme con la atención",
+  "Sin respuesta del cliente",
+  "Rechazo definitivo",
+] as const;
+
+export type SalesQuoteRejectionReason = (typeof salesQuoteRejectionReasons)[number];
+export type SalesQuotePaymentEvidence = {
+  id: string;
+  fileName: string;
+  mimeType: "application/pdf" | "image/jpeg";
+};
+
 export type SalesQuote = {
   id: string;
   seller: string;
@@ -10,11 +36,15 @@ export type SalesQuote = {
   concept: string;
   amount: number;
   saleDate?: string;
+  paymentEvidence?: SalesQuotePaymentEvidence;
+  rejectionReason?: SalesQuoteRejectionReason;
 };
 
 export type SalesQuoteStatusUpdate = {
   status: QuoteStatus;
   changedAt: string;
+  paymentEvidence?: SalesQuotePaymentEvidence;
+  rejectionReason?: SalesQuoteRejectionReason;
 };
 
 export type QuotedProduct = {
@@ -53,6 +83,19 @@ export function getSalesSellerForUser(username: string, name: string) {
 
 function isQuoteStatus(value: unknown): value is QuoteStatus {
   return value === "En seguimiento" || value === "Venta realizada" || value === "Venta rechazada";
+}
+
+function isSalesQuoteRejectionReason(value: unknown): value is SalesQuoteRejectionReason {
+  return salesQuoteRejectionReasons.some((reason) => reason === value);
+}
+
+function isSalesQuotePaymentEvidence(value: unknown): value is SalesQuotePaymentEvidence {
+  if (!value || typeof value !== "object") return false;
+
+  const evidence = value as Record<string, unknown>;
+  return typeof evidence.id === "string"
+    && typeof evidence.fileName === "string"
+    && (evidence.mimeType === "application/pdf" || evidence.mimeType === "image/jpeg");
 }
 
 function isCreatedSalesQuote(value: unknown): value is CreatedSalesQuote {
@@ -139,10 +182,20 @@ export function readSalesQuoteStatusUpdates(): Record<string, SalesQuoteStatusUp
         throw new Error("El formato de estados de cotización guardados no es válido.");
       }
       const update = value as Record<string, unknown>;
-      if (!isQuoteStatus(update.status) || typeof update.changedAt !== "string") {
+      if (
+        !isQuoteStatus(update.status)
+        || typeof update.changedAt !== "string"
+        || (update.paymentEvidence !== undefined && !isSalesQuotePaymentEvidence(update.paymentEvidence))
+        || (update.rejectionReason !== undefined && !isSalesQuoteRejectionReason(update.rejectionReason))
+      ) {
         throw new Error("El formato de estados de cotización guardados no es válido.");
       }
-      updates[quoteId] = { status: update.status, changedAt: update.changedAt };
+      updates[quoteId] = {
+        status: update.status,
+        changedAt: update.changedAt,
+        ...(update.paymentEvidence ? { paymentEvidence: update.paymentEvidence } : {}),
+        ...(update.rejectionReason ? { rejectionReason: update.rejectionReason } : {}),
+      };
     }
     return updates;
   } catch (error) {
@@ -151,11 +204,7 @@ export function readSalesQuoteStatusUpdates(): Record<string, SalesQuoteStatusUp
   }
 }
 
-function formatLocalDate(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-export function updateSalesQuoteStatus(quoteId: string, status: QuoteStatus, changedAt = formatLocalDate(new Date())): boolean {
+export function updateSalesQuoteStatus(quoteId: string, update: SalesQuoteStatusUpdate): boolean {
   if (typeof window === "undefined") {
     console.error("No se puede actualizar una cotización fuera del navegador.");
     return false;
@@ -164,7 +213,7 @@ export function updateSalesQuoteStatus(quoteId: string, status: QuoteStatus, cha
   try {
     window.sessionStorage.setItem(
       SALES_QUOTE_STATUS_STORAGE_KEY,
-      JSON.stringify({ ...readSalesQuoteStatusUpdates(), [quoteId]: { status, changedAt } }),
+      JSON.stringify({ ...readSalesQuoteStatusUpdates(), [quoteId]: update }),
     );
     return true;
   } catch (error) {
@@ -184,6 +233,8 @@ export function applySalesQuoteStatusUpdates(
       ...quote,
       status: update.status,
       saleDate: update.status === "Venta realizada" ? update.changedAt : undefined,
+      paymentEvidence: update.paymentEvidence,
+      rejectionReason: update.rejectionReason,
     };
   });
 }
