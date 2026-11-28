@@ -68,6 +68,11 @@ export const roleAccess: Record<AppRole, AccessPolicy> = {
   },
 };
 
+export const demoSupervisors = [
+  { username: "supervisorCRM1", name: "Supervisor de servicio" },
+  { username: "supervisorCRM2", name: "Supervisor 2" },
+] as const;
+
 export const demoUsers = [
   {
     id: "admin-demo",
@@ -84,6 +89,14 @@ export const demoUsers = [
     password: "Supervisor1",
     role: "supervisor" as const,
     name: "Supervisor de servicio",
+  },
+  {
+    id: "supervisor-demo-2",
+    username: "supervisorCRM2",
+    email: "supervisor2@crm.local",
+    password: "SupervisorCRM02",
+    role: "supervisor" as const,
+    name: "Supervisor 2",
   },
   {
     id: "agent-demo",
@@ -108,6 +121,14 @@ export const demoUsers = [
     password: "AgentCRM03",
     role: "agent" as const,
     name: "Vendedor 3",
+  },
+  {
+    id: "agent-sales-4",
+    username: "agentCRM04",
+    email: "vendedor4@crm.local",
+    password: "AgentCRM04",
+    role: "agent" as const,
+    name: "Vendedor 4",
   },
   {
     id: "viewer-demo",

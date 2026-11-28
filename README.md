@@ -15,6 +15,8 @@ CRM operativo para atender conversaciones y reclamaciones de Facebook, Instagram
 - Integración de canales: Facebook, Instagram, Mercado Libre
 - Dashboard de métricas del servicio
 - Gestión de reclamaciones
+- Panel de ventas y seguimiento de cotizaciones
+- Vista de supervisor con presupuesto, métricas de vendedores y solicitudes de traslado
 - Base de dominio y estructura inicial del proyecto
 - Enfoque SDD con diseño orientado a especificación y contratos
 
@@ -41,6 +43,9 @@ URL: https://miguelangel45.github.io/jack-crm/
 La exportación usa datos de ejemplo para el dashboard, inbox, tickets e
 integraciones. GitHub Pages solo sirve contenido estático: el inicio de sesión,
 las rutas API, los webhooks y las integraciones reales requieren un servidor.
+Los equipos de vendedores y las solicitudes de traslado de la vista de supervisor
+se guardan en el almacenamiento local del navegador y se comparten entre cuentas
+en ese mismo navegador; todavía no se sincronizan entre dispositivos.
 Los cambios en la interfaz de `crm-operativo/` aparecen en la siguiente
 publicación; otros cambios en el repositorio disparan una nueva compilación y
 actualizan el identificador de versión mostrado en la página.

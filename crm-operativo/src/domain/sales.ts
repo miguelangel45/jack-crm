@@ -67,12 +67,13 @@ export const CREATED_SALES_QUOTES_STORAGE_KEY = "crm-created-sales-quotes";
 export const SALES_QUOTE_STATUS_STORAGE_KEY = "crm-sales-quote-statuses";
 export const MONTHLY_SALES_BUDGET_PER_SELLER = 15_000_000;
 
-export const salesSellers = ["Vendedor 1", "Vendedor 2", "Vendedor 3"] as const;
+export const salesSellers = ["Vendedor 1", "Vendedor 2", "Vendedor 3", "Vendedor 4"] as const;
 
 const salesSellerByUsername: Record<string, (typeof salesSellers)[number]> = {
   agentcrm01: salesSellers[0],
   agentcrm02: salesSellers[1],
   agentcrm03: salesSellers[2],
+  agentcrm04: salesSellers[3],
 };
 
 export function getSalesSellerForUser(username: string, name: string) {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CrmIcon } from "@/components/crm-icons";
 import { CreateQuoteDialog } from "@/components/create-quote-dialog";
 import { SiteNav } from "@/components/site-nav";
+import { SupervisorDashboard } from "@/components/supervisor-dashboard";
 import { formatChannelLabel, type Claim } from "@/domain/crm";
 import {
   addCreatedSalesQuote,
@@ -455,6 +456,15 @@ export function Dashboard() {
             </div>
           </section>
           <ClaimsSection claims={claims} title="Seguimiento del equipo" />
+          {today && (
+            <SupervisorDashboard
+              quotes={allWorkspaceSalesQuotes}
+              today={today}
+              supervisorUsername={session?.role === "supervisor" ? session.username : "supervisorCRM1"}
+              supervisorName={session?.role === "supervisor" ? session.name : "Supervisor de servicio"}
+              isDemo={isPagesDemo}
+            />
+          )}
         </>
       )}
 
