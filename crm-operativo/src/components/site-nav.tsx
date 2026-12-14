@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { roleLabels, type AppRole } from "@/lib/auth";
 import { clearExpiredSession, getRoutePermissionsForRole, INACTIVITY_TIMEOUT_MS, triggerSessionActivity } from "@/lib/permissions";
 import { CrmIcon } from "@/components/crm-icons";
@@ -17,6 +17,14 @@ const navItems = [
   { href: "/tickets", label: "Reclamaciones", group: "Operación", icon: "i-reclamaciones" },
   { href: "/integrations", label: "Integraciones", group: "Administración", icon: "i-integraciones" },
 ] as const;
+
+const sidebarTools = [
+  { id: "calendar", label: "Calendario" },
+  { id: "documents", label: "Documentos" },
+  { id: "chat", label: "Chat" },
+] as const;
+
+type SidebarTool = (typeof sidebarTools)[number]["id"];
 
 function NavigationIcon({ name }: { name: "collapse" | "expand" | "menu" | "close" | "logout" }) {
   const paths = {
@@ -34,11 +42,199 @@ function NavigationIcon({ name }: { name: "collapse" | "expand" | "menu" | "clos
   );
 }
 
+function SidebarToolIcon({ name }: { name: SidebarTool }) {
+  const paths = {
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 10h18" />
+      </>
+    ),
+    documents: (
+      <>
+        <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+        <path d="M14 3v5h5M9 13h7M9 17h7" />
+      </>
+    ),
+    chat: (
+      <>
+        <path d="M4 4h16v13H9l-5 4z" />
+        <path d="M8 9h8M8 13h5" />
+      </>
+    ),
+  };
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {paths[name]}
+    </svg>
+  );
+}
+
+function CalendarToolContent() {
+  const [displayMonth, setDisplayMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const today = new Date();
+  const year = displayMonth.getFullYear();
+  const month = displayMonth.getMonth();
+  const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthLabel = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" }).format(displayMonth);
+  const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+  return (
+    <div className="crm-tool-calendar">
+      <div className="crm-tool-calendar-heading">
+        <button
+          type="button"
+          className="crm-tool-icon-button"
+          aria-label="Mes anterior"
+          onClick={() => setDisplayMonth(new Date(year, month - 1, 1))}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+        <p className="capitalize">{monthLabel}</p>
+        <button
+          type="button"
+          className="crm-tool-icon-button"
+          aria-label="Mes siguiente"
+          onClick={() => setDisplayMonth(new Date(year, month + 1, 1))}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+      </div>
+      <div className="crm-tool-calendar-grid" role="group" aria-label={monthLabel}>
+        {weekdays.map((weekday) => (
+          <span key={weekday} className="crm-tool-weekday">{weekday}</span>
+        ))}
+        {Array.from({ length: firstDayOffset }, (_, index) => (
+          <span key={`empty-${index}`} aria-hidden="true" />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, index) => {
+          const day = index + 1;
+          const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+          return (
+            <span key={day} className={`crm-tool-calendar-day${isToday ? " is-today" : ""}`} aria-current={isToday ? "date" : undefined}>
+              {day}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SidebarToolWindow({
+  tool,
+  onClose,
+  canViewInbox,
+}: {
+  tool: SidebarTool;
+  onClose: () => void;
+  canViewInbox: boolean;
+}) {
+  const windowRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const selectedTool = sidebarTools.find((item) => item.id === tool);
+
+  function startDragging(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button"))) return;
+    const bounds = windowRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: bounds.left,
+      top: bounds.top,
+    };
+    setPosition({ left: bounds.left, top: bounds.top });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveWindow(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const bounds = windowRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const maxLeft = Math.max(12, window.innerWidth - bounds.width - 12);
+    const maxTop = Math.max(12, window.innerHeight - bounds.height - 12);
+    setPosition({
+      left: Math.max(12, Math.min(maxLeft, drag.left + event.clientX - drag.startX)),
+      top: Math.max(12, Math.min(maxTop, drag.top + event.clientY - drag.startY)),
+    });
+  }
+
+  function stopDragging(event: ReactPointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  return (
+    <section
+      ref={windowRef}
+      className="crm-tool-window"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="crm-tool-window-title"
+      style={position ? { left: `${position.left}px`, top: `${position.top}px`, transform: "none" } : undefined}
+    >
+      <div
+        className="crm-tool-window-header"
+        onPointerDown={startDragging}
+        onPointerMove={moveWindow}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
+      >
+        <div className="crm-tool-window-title">
+          <SidebarToolIcon name={tool} />
+          <h2 id="crm-tool-window-title">{selectedTool?.label}</h2>
+        </div>
+        <button type="button" className="crm-tool-icon-button" onClick={onClose} aria-label={`Cerrar ${selectedTool?.label}`}>
+          <NavigationIcon name="close" />
+        </button>
+      </div>
+
+      <div className="crm-tool-window-content">
+        {tool === "calendar" && <CalendarToolContent />}
+        {tool === "documents" && (
+          <div className="crm-tool-empty">
+            <SidebarToolIcon name="documents" />
+            <h3>No hay documentos recientes</h3>
+            <p>Los documentos y reportes disponibles aparecerán aquí.</p>
+          </div>
+        )}
+        {tool === "chat" && (
+          <div className="crm-tool-empty">
+            <SidebarToolIcon name="chat" />
+            <h3>Conversaciones</h3>
+            <p>Consulta y responde los mensajes de tus canales.</p>
+            {canViewInbox ? (
+              <Link href="/inbox" className="crm-tool-action" onClick={onClose}>Abrir conversaciones</Link>
+            ) : (
+              <p className="crm-tool-note">Tu perfil no tiene acceso a este módulo.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function SiteNav() {
   const pathname = usePathname();
   const [session, setSession] = useState<{ email: string; role: AppRole; name: string } | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<SidebarTool | null>(null);
 
   useEffect(() => {
     try {
@@ -56,6 +252,15 @@ export function SiteNav() {
   useEffect(() => {
     setIsMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!activeTool) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActiveTool(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activeTool]);
 
   useEffect(() => {
     const closeMobileMenuOnDesktop = () => {
@@ -210,7 +415,7 @@ export function SiteNav() {
         <nav className="crm-sidebar-nav" aria-label="Módulos del CRM">
           {(["Operación", "Administración"] as const).map((group) => {
             const groupItems = visibleItems.filter((item) => item.group === group);
-            if (groupItems.length === 0) return null;
+            if (groupItems.length === 0 && group !== "Administración") return null;
 
             return (
               <div className="crm-nav-group" key={group}>
@@ -230,6 +435,19 @@ export function SiteNav() {
                     </Link>
                   );
                 })}
+                {group === "Administración" && session && sidebarTools.map((tool) => (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    className={`crm-nav-link crm-sidebar-tool${activeTool === tool.id ? " is-active" : ""}`}
+                    onClick={() => setActiveTool((current) => current === tool.id ? null : tool.id)}
+                    aria-expanded={activeTool === tool.id}
+                    title={isCollapsed ? tool.label : undefined}
+                  >
+                    <SidebarToolIcon name={tool.id} />
+                    <span className="crm-nav-label" aria-hidden={isCollapsed}>{tool.label}</span>
+                  </button>
+                ))}
               </div>
             );
           })}
@@ -268,6 +486,14 @@ export function SiteNav() {
           )}
         </div>
       </aside>
+      {activeTool && (
+        <SidebarToolWindow
+          key={activeTool}
+          tool={activeTool}
+          onClose={() => setActiveTool(null)}
+          canViewInbox={!!permissions?.inbox}
+        />
+      )}
     </>
   );
 }
