@@ -179,6 +179,7 @@ export function SalesDashboard() {
   const [discountPercent, setDiscountPercent] = useState("10");
   const [generatedDiscount, setGeneratedDiscount] = useState<number | null>(null);
   const [followUpAlertsEnabled, setFollowUpAlertsEnabled] = useState(true);
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [createdQuotes, setCreatedQuotes] = useState<CreatedSalesQuote[]>([]);
   const [quoteStatusUpdates, setQuoteStatusUpdates] = useState<Record<string, SalesQuoteStatusUpdate>>({});
   const [statusUpdateError, setStatusUpdateError] = useState<string | null>(null);
@@ -532,79 +533,76 @@ export function SalesDashboard() {
 
   return (
     <main className={`crm-main mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 ${
-      role === "agent" || role === "admin" ? "xl:pr-[21rem]" : ""
+      role === "agent" && followUpAlerts.length > 0 && followUpAlertsEnabled ? "xl:pr-[21rem]" : ""
     }`}>
       <SiteNav />
-      {(role === "agent" || role === "admin") && today && (
+      {role === "agent" && today && followUpAlerts.length > 0 && (
         <aside
-          aria-label="Calendario comercial flotante"
-          className="fixed right-3 top-16 z-40 max-h-[calc(100dvh-5rem)] w-96 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto md:right-4 md:top-4 md:max-h-[calc(100dvh-2rem)]"
+          aria-label="Seguimientos pendientes"
+          className="sales-follow-up-aside fixed right-3 top-16 z-40 max-h-[calc(100dvh-5rem)] w-96 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto md:right-4 md:top-4 md:max-h-[calc(100dvh-2rem)]"
         >
-          {role === "agent" && followUpAlerts.length > 0 && (
-            followUpAlertsEnabled ? (
-              <aside
-                role="alert"
-                aria-labelledby="sales-follow-up-title"
-                className="overflow-hidden rounded-2xl border border-amber-300 bg-[var(--surface)] text-[var(--text-primary)] shadow-2xl"
-              >
-                <header className="flex items-start justify-between gap-3 border-b border-amber-200 bg-amber-50 p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="sales-metric-icon sales-metric-icon--follow-up">
-                      <CrmIcon name="i-alertas" className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <h2 id="sales-follow-up-title" className="font-semibold text-amber-950">
-                        Seguimientos pendientes
-                      </h2>
-                      <p className="mt-1 text-sm text-amber-900">
-                        {followUpAlerts.length} cotizaciones requieren atención
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-950">
-                    {followUpAlerts.length}
+          {followUpAlertsEnabled ? (
+            <aside
+              role="alert"
+              aria-labelledby="sales-follow-up-title"
+              className="overflow-hidden rounded-2xl border border-amber-300 bg-[var(--surface)] text-[var(--text-primary)] shadow-2xl"
+            >
+              <header className="flex items-start justify-between gap-3 border-b border-amber-200 bg-amber-50 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="sales-metric-icon sales-metric-icon--follow-up">
+                    <CrmIcon name="i-alertas" className="h-5 w-5" />
                   </span>
-                </header>
-                <ul className="max-h-40 divide-y divide-slate-200 overflow-y-auto">
-                  {followUpAlerts.map(({ quote, days }) => (
-                    <li key={quote.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">{quote.id} · {quote.customer}</p>
-                        <p className="mt-0.5 text-xs text-slate-600">Pendiente hace {days} días</p>
-                      </div>
-                      <button
-                        type="button"
-                        className="sales-view-quote shrink-0"
-                        onClick={() => openQuoteDetails(quote)}
-                      >
-                        Abrir
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <label className="flex cursor-pointer items-center gap-2 border-t border-slate-200 px-4 py-3 text-xs font-medium text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={followUpAlertsEnabled}
-                    onChange={(event) => setFollowUpAlertsEnabled(event.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                  />
-                  Mostrar alerta flotante
-                </label>
-              </aside>
-            ) : (
-              <button
-                type="button"
-                aria-label={`Mostrar ${followUpAlerts.length} seguimientos pendientes`}
-                onClick={() => setFollowUpAlertsEnabled(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950 shadow-xl"
-              >
-                <CrmIcon name="i-alertas" className="h-5 w-5" />
-                Ver pendientes · {followUpAlerts.length}
-              </button>
-            )
+                  <div>
+                    <h2 id="sales-follow-up-title" className="font-semibold text-amber-950">
+                      Seguimientos pendientes
+                    </h2>
+                    <p className="mt-1 text-sm text-amber-900">
+                      {followUpAlerts.length} cotizaciones requieren atención
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-950">
+                  {followUpAlerts.length}
+                </span>
+              </header>
+              <ul className="max-h-40 divide-y divide-slate-200 overflow-y-auto">
+                {followUpAlerts.map(({ quote, days }) => (
+                  <li key={quote.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{quote.id} · {quote.customer}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">Pendiente hace {days} días</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="sales-view-quote shrink-0"
+                      onClick={() => openQuoteDetails(quote)}
+                    >
+                      Abrir
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <label className="flex cursor-pointer items-center gap-2 border-t border-slate-200 px-4 py-3 text-xs font-medium text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={followUpAlertsEnabled}
+                  onChange={(event) => setFollowUpAlertsEnabled(event.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                />
+                Mostrar alerta flotante
+              </label>
+            </aside>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Mostrar ${followUpAlerts.length} seguimientos pendientes`}
+              onClick={() => setFollowUpAlertsEnabled(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950 shadow-xl"
+            >
+              <CrmIcon name="i-alertas" className="h-5 w-5" />
+              Ver pendientes · {followUpAlerts.length}
+            </button>
           )}
-          <WorkspaceCalendar quotes={calendarQuotes} today={today} />
         </aside>
       )}
       <header className="mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -617,11 +615,30 @@ export function SalesDashboard() {
               : "Consulta tus cotizaciones y resultados en el período que elijas."}
           </p>
         </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--champagne)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-          <span className="h-2 w-2 rounded-full bg-[var(--champagne)]" />
-          Datos de demostración
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            aria-expanded={isCalendarVisible}
+            onClick={() => setIsCalendarVisible((visible) => !visible)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--surface-muted)]"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" />
+            </svg>
+            {isCalendarVisible ? "Ocultar calendario" : "Calendario comercial"}
+          </button>
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--champagne)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <span className="h-2 w-2 rounded-full bg-[var(--champagne)]" />
+            Datos de demostración
+          </span>
+        </div>
       </header>
+      {isCalendarVisible && today && (
+        <div className="mb-6">
+          <WorkspaceCalendar quotes={calendarQuotes} today={today} />
+        </div>
+      )}
 
       <section className="panel mb-6" aria-labelledby="sales-report-title">
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">

@@ -2769,7 +2769,7 @@ body.crm-has-demo-banner .crm-sidebar {
 }
 
 @media (max-width: 1279px) {
-  .crm-main > aside[aria-label="Calendario comercial flotante"] {
+  .crm-main > .sales-follow-up-aside {
     position: static;
     width: 100%;
     max-width: none;
