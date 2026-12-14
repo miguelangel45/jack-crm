@@ -2278,9 +2278,11 @@ html:not(.dark) .welcome-footer-brand small {
 
 @layer components {
   .panel {
-    @apply rounded-2xl border p-5 shadow-soft;
+    @apply shadow-soft;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
     background-color: var(--surface);
-    border-color: var(--border);
     transition: box-shadow 220ms ease, transform 220ms ease;
   }
 
@@ -2310,6 +2312,21 @@ html:not(.dark) .welcome-footer-brand small {
   .crm-main h3 {
     color: var(--text-primary);
     font-weight: 600;
+  }
+}
+
+.crm-main > section + section {
+  margin-top: 24px;
+}
+
+@media (max-width: 1279px) {
+  .crm-main > aside[aria-label="Calendario comercial flotante"] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin-bottom: 24px;
+    overflow: visible;
   }
 }
 

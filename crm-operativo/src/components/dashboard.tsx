@@ -24,7 +24,6 @@ import { DASHBOARD_VIEW_STORAGE_KEY, dashboardViewOptions, type DashboardView } 
 import { getSessionFromStorage } from "@/lib/permissions";
 import { claims as fallbackClaims, integrations as fallbackIntegrations, metrics, serviceMetrics } from "@/lib/data";
 import { isPagesDemo } from "@/lib/pages-demo";
-import { WorkspaceCalendar } from "@/components/workspace-calendar";
 
 type ApiIntegration = {
   name: string;
@@ -91,7 +90,7 @@ function getGreeting(date: Date) {
 
 function DashboardMetricCards() {
   return (
-    <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
       {metrics.map((metric) => (
         <article key={metric.label} className="metric-card">
           <div className="flex items-center justify-between text-sm text-slate-500">
@@ -317,21 +316,11 @@ export function Dashboard() {
 
   return (
     <main
-      className={`crm-main mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 ${
-        viewMode === "gerente" || viewMode === "asesor" ? "xl:pr-[21rem]" : ""
-      }`}
+      className="crm-main mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
       data-dashboard-view={viewMode}
     >
       <SiteNav />
-      {(viewMode === "gerente" || viewMode === "asesor") && today && (
-        <aside
-          aria-label="Calendario comercial flotante"
-          className="fixed right-3 top-16 z-40 max-h-[calc(100dvh-5rem)] w-[19rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto md:right-4 md:top-4 md:max-h-[calc(100dvh-2rem)]"
-        >
-          <WorkspaceCalendar quotes={workspaceSalesQuotes} today={today} />
-        </aside>
-      )}
-      <header className="mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <header className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm font-medium uppercase tracking-[0.08em] text-brand-600">CRM operativo</p>
           <h1 className="mt-2 text-3xl font-semibold text-slate-900">
@@ -395,7 +384,7 @@ export function Dashboard() {
         <>
           <DashboardMetricCards />
           {today && <ManagerBudgetDashboard monthKey={today.slice(0, 7)} />}
-          <section className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+          <section className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
             <div className="panel">
               <div className="mb-5 flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-slate-900">Integraciones</h2>
@@ -441,7 +430,7 @@ export function Dashboard() {
       {viewMode === "supervisor" && (
         <>
           <DashboardMetricCards />
-          <section className="mt-8 grid gap-6 xl:grid-cols-[1fr_0.8fr]">
+          <section className="mt-6 grid gap-6 xl:grid-cols-[1fr_0.8fr]">
             <ServiceMetricsPanel />
             <div className="panel">
               <h2 className="mb-5 text-xl font-semibold text-slate-900">Prioridades del equipo</h2>
@@ -472,7 +461,7 @@ export function Dashboard() {
 
       {viewMode === "asesor" && (
         <>
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { label: "Cotizaciones", value: workspaceSalesQuotes.length },
               { label: "En seguimiento", value: workspaceSalesQuotes.filter((quote) => quote.status === "En seguimiento").length },
@@ -487,7 +476,7 @@ export function Dashboard() {
           </section>
 
           {assignedSeller && (
-            <section className="mt-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <section className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-semibold text-slate-900">¿Nueva oportunidad?</h2>
                 <p className="mt-1 text-sm text-slate-600">Registra los datos del cliente y arma una cotización con productos del inventario.</p>
@@ -511,7 +500,7 @@ export function Dashboard() {
             </section>
           )}
 
-          <section className="mt-8 panel">
+          <section className="mt-6 panel">
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="text-xl font-semibold text-slate-900">Cotizaciones recientes</h2>
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Datos de demostración</span>
