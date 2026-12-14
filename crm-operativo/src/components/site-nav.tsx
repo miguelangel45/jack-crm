@@ -181,33 +181,35 @@ export function SiteNav() {
         <NavigationIcon name="menu" />
       </button>
       {isMobileOpen && <button type="button" className="crm-sidebar-backdrop" onClick={() => setIsMobileOpen(false)} aria-label="Cerrar menú" />}
-      <aside className={`crm-sidebar${isCollapsed ? " is-collapsed" : ""}${isMobileOpen ? " is-mobile-open" : ""}`} aria-label="Navegación principal">
-        <div className="crm-sidebar-brand">
-          <Link href="/dashboard" className="crm-brand-mark" aria-label="CRM, ir al panel general">C</Link>
-          {!isCollapsed && (
-            <div className="crm-brand-copy">
-              <span className="crm-brand-title">CRM Operativo</span>
-              <span className="crm-brand-subtitle">Portal de procesos</span>
-            </div>
-          )}
-          <button
-            type="button"
-            className="crm-sidebar-toggle"
-            onClick={() => (isMobileOpen ? setIsMobileOpen(false) : toggleCollapsed())}
-            aria-label={isMobileOpen ? "Cerrar menú" : isCollapsed ? "Expandir menú" : "Contraer menú"}
-            title={isMobileOpen ? "Cerrar menú" : isCollapsed ? "Expandir menú" : "Contraer menú"}
-          >
-            <span className="crm-desktop-toggle"><NavigationIcon name={isCollapsed ? "expand" : "collapse"} /></span>
-            <span className="crm-mobile-close"><NavigationIcon name="close" /></span>
-          </button>
+      <aside className={`crm-sidebar shadow-soft${isCollapsed ? " is-collapsed" : ""}${isMobileOpen ? " is-mobile-open" : ""}`} aria-label="Navegación principal">
+        <div className="crm-sidebar-header">
+          <div className="crm-sidebar-brand">
+            <Link href="/dashboard" className="crm-brand-mark" aria-label="CRM, ir al panel general">C</Link>
+            {!isCollapsed && (
+              <div className="crm-brand-copy">
+                <span className="crm-brand-title">CRM Operativo</span>
+                <span className="crm-brand-subtitle">Portal de procesos</span>
+              </div>
+            )}
+            <button
+              type="button"
+              className="crm-sidebar-toggle"
+              onClick={() => (isMobileOpen ? setIsMobileOpen(false) : toggleCollapsed())}
+              aria-label={isMobileOpen ? "Cerrar menú" : isCollapsed ? "Expandir menú" : "Contraer menú"}
+              title={isMobileOpen ? "Cerrar menú" : isCollapsed ? "Expandir menú" : "Contraer menú"}
+            >
+              <span className="crm-desktop-toggle"><NavigationIcon name={isCollapsed ? "expand" : "collapse"} /></span>
+              <span className="crm-mobile-close"><NavigationIcon name="close" /></span>
+            </button>
+          </div>
+
+          <div className="crm-sidebar-context">
+            <span className="crm-context-dot" />
+            {!isCollapsed && <span>Espacio de trabajo</span>}
+          </div>
         </div>
 
-        <div className="crm-sidebar-context">
-          <span className="crm-context-dot" />
-          {!isCollapsed && <span>Espacio de trabajo</span>}
-        </div>
-
-        <nav className="crm-sidebar-nav">
+        <nav className="crm-sidebar-nav" aria-label="Módulos del CRM">
           {(["Operación", "Administración"] as const).map((group) => {
             const groupItems = visibleItems.filter((item) => item.group === group);
             if (groupItems.length === 0) return null;

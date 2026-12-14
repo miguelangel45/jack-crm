@@ -17,7 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {`document.documentElement.classList.add("dark"); try { if (localStorage.getItem("crm-theme") === "light") document.documentElement.classList.remove("dark"); } catch {}`}
         </Script>
       </head>
-      <body className="antialiased">
+      <body className={isPagesDemo ? "antialiased crm-has-demo-banner" : "antialiased"}>
         <CrmIconSprite />
         {isPagesDemo && (
           <div className="bg-[var(--accent)] px-4 py-2 text-center text-xs font-medium text-white">
