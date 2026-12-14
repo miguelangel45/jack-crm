@@ -185,12 +185,10 @@ export function SiteNav() {
         <div className="crm-sidebar-header">
           <div className="crm-sidebar-brand">
             <Link href="/dashboard" className="crm-brand-mark" aria-label="CRM, ir al panel general">C</Link>
-            {!isCollapsed && (
-              <div className="crm-brand-copy">
-                <span className="crm-brand-title">CRM Operativo</span>
-                <span className="crm-brand-subtitle">Portal de procesos</span>
-              </div>
-            )}
+            <div className="crm-brand-copy" aria-hidden={isCollapsed}>
+              <span className="crm-brand-title">CRM Operativo</span>
+              <span className="crm-brand-subtitle">Portal de procesos</span>
+            </div>
             <button
               type="button"
               className="crm-sidebar-toggle"
@@ -203,9 +201,9 @@ export function SiteNav() {
             </button>
           </div>
 
-          <div className="crm-sidebar-context">
+          <div className="crm-sidebar-context" aria-hidden={isCollapsed}>
             <span className="crm-context-dot" />
-            {!isCollapsed && <span>Espacio de trabajo</span>}
+            <span className="crm-context-label">Espacio de trabajo</span>
           </div>
         </div>
 
@@ -216,7 +214,7 @@ export function SiteNav() {
 
             return (
               <div className="crm-nav-group" key={group}>
-                {!isCollapsed && <p className="crm-nav-heading">{group}</p>}
+                <p className="crm-nav-heading" aria-hidden={isCollapsed}>{group}</p>
                 {groupItems.map((item) => {
                   const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
                   return (
@@ -228,7 +226,7 @@ export function SiteNav() {
                       title={isCollapsed ? item.label : undefined}
                     >
                       <CrmIcon name={item.icon} />
-                      {!isCollapsed && <span>{item.label}</span>}
+                      <span className="crm-nav-label" aria-hidden={isCollapsed}>{item.label}</span>
                     </Link>
                   );
                 })}
@@ -242,18 +240,16 @@ export function SiteNav() {
           {session && (
             <div className="crm-account">
               <div className="crm-account-avatar">{session.name.trim().charAt(0).toUpperCase() || "U"}</div>
-              {!isCollapsed && (
-                <div className="crm-account-copy">
-                  <span className="crm-account-name">{session.name}</span>
-                  <span className="crm-account-role">{isPagesDemo ? "Demo" : roleLabels[session.role]}</span>
-                </div>
-              )}
+              <div className="crm-account-copy" aria-hidden={isCollapsed}>
+                <span className="crm-account-name">{session.name}</span>
+                <span className="crm-account-role">{isPagesDemo ? "Demo" : roleLabels[session.role]}</span>
+              </div>
             </div>
           )}
           {isPagesDemo ? (
             <Link href="/" className="crm-logout" title={isCollapsed ? "Volver al inicio" : undefined}>
               <NavigationIcon name="logout" />
-              {!isCollapsed && <span>Volver al inicio</span>}
+              <span className="crm-logout-label" aria-hidden={isCollapsed}>Volver al inicio</span>
             </Link>
           ) : (
             <button
@@ -267,7 +263,7 @@ export function SiteNav() {
               }}
             >
               <NavigationIcon name="logout" />
-              {!isCollapsed && <span>Cerrar sesión</span>}
+              <span className="crm-logout-label" aria-hidden={isCollapsed}>Cerrar sesión</span>
             </button>
           )}
         </div>
